@@ -46,6 +46,8 @@ test('clampBeats respeta límites y usa 4 por defecto para entradas inválidas',
 test('clampSubdivision, clampSound y clampVolume validan valores correctamente', () => {
   assert.equal(clampSubdivision(1), 1);
   assert.equal(clampSubdivision('3'), 3);
+  assert.equal(clampSubdivision(6), 6);
+  assert.equal(clampSubdivision('6'), 6);
   assert.equal(clampSubdivision(8), 8);
   assert.equal(clampSubdivision('8'), 8);
   assert.equal(clampSubdivision(5), DEFAULT_SUBDIVISION);
@@ -117,5 +119,6 @@ test('stepDurationSeconds calcula la duración según BPM y subdivisión', () =>
   assert.ok(Math.abs(stepDurationSeconds(120, 2) - 0.25) < 1e-9);
   assert.ok(Math.abs(stepDurationSeconds(60, 3) - 1 / 3) < 1e-9);
   assert.ok(Math.abs(stepDurationSeconds(120, 4) - 0.125) < 1e-9);
+  assert.ok(Math.abs(stepDurationSeconds(120, 6) - 1 / 12) < 1e-9);
   assert.ok(Math.abs(stepDurationSeconds(120, 8) - 0.0625) < 1e-9);
 });

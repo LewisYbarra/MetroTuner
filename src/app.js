@@ -557,7 +557,7 @@ function applyTool(tool) {
 function bindBpmStepper(button, delta) {
   let holdTimer = null;
   let repeatTimer = null;
-  let handledByPointer = false;
+  let suppressClick = false;
 
   const stopHold = () => {
     if (holdTimer !== null) {
@@ -577,29 +577,32 @@ function bindBpmStepper(button, delta) {
     if (document.activeElement === el.metroBpmValue) {
       el.metroBpmValue.blur();
     }
-    handledByPointer = true;
+    suppressClick = true;
     applyMetroBpm(state.metro.bpm + delta);
     stopHold();
     holdTimer = window.setTimeout(() => {
       repeatTimer = window.setInterval(() => {
         applyMetroBpm(state.metro.bpm + delta);
+        if (button.disabled) {
+          stopHold();
+        }
       }, 65);
     }, 360);
   });
 
   button.addEventListener('pointerup', stopHold);
-  button.addEventListener('pointerleave', () => {
-    stopHold();
-    handledByPointer = false;
-  });
-  button.addEventListener('pointercancel', () => {
-    stopHold();
-    handledByPointer = false;
+  button.addEventListener('pointerleave', stopHold);
+  button.addEventListener('pointercancel', stopHold);
+
+  button.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      suppressClick = false;
+    }
   });
 
   button.addEventListener('click', () => {
-    if (handledByPointer) {
-      handledByPointer = false;
+    if (suppressClick) {
+      suppressClick = false;
       return;
     }
     applyMetroBpm(state.metro.bpm + delta);

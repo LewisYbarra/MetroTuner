@@ -7,7 +7,7 @@ export const MIN_BEATS = 1;
 export const MAX_BEATS = 12;
 
 export const DEFAULT_SUBDIVISION = 1;
-export const SUBDIVISIONS = [1, 2, 3, 4, 8];
+export const SUBDIVISIONS = [1, 2, 3, 4, 6, 8];
 
 export const DEFAULT_SOUND = 'click';
 export const SOUNDS = ['click', 'wood', 'beep'];

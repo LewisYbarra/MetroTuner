@@ -1,4 +1,4 @@
-const CACHE_NAME = 'metrotuner-v2';
+const CACHE_NAME = 'metrotuner-v3';
 
 const APP_SHELL = [
   './',
