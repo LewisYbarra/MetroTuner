@@ -8,10 +8,37 @@ import {
 } from './music.js';
 import { PitchSmoother } from './pitch.js';
 import { MicrophoneTuner } from './audio.js';
+import {
+  DEFAULT_BPM,
+  MIN_BPM,
+  MAX_BPM,
+  DEFAULT_BEATS,
+  DEFAULT_SUBDIVISION,
+  DEFAULT_SOUND,
+  DEFAULT_VOLUME,
+  BEAT_LEVEL,
+  clampBpm,
+  clampBeats,
+  clampSubdivision,
+  clampSound,
+  clampVolume,
+  getTempoMarking,
+  createBeatPattern,
+  cycleBeatLevel,
+  computeTapBpm,
+} from './metronome-logic.js';
+import { MetronomeEngine } from './metronome.js';
 
 const STORAGE_KEYS = {
   mode: 'afinador.mode',
   a4: 'afinador.a4',
+  tool: 'afinador.tool',
+  metroBpm: 'afinador.metro.bpm',
+  metroBeats: 'afinador.metro.beats',
+  metroPattern: 'afinador.metro.pattern',
+  metroSubdivision: 'afinador.metro.subdivision',
+  metroSound: 'afinador.metro.sound',
+  metroVolume: 'afinador.metro.volume',
 };
 
 const HOLD_MS = 1200;
@@ -31,6 +58,35 @@ function writeStorage(key, value) {
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
+}
+
+function readBeatPattern(beats) {
+  const raw = readStorage(STORAGE_KEYS.metroPattern, '');
+  if (!raw) {
+    return createBeatPattern(beats);
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return createBeatPattern(beats, parsed);
+  } catch {
+    return createBeatPattern(beats);
+  }
+}
+
+function setSliderFill(slider, min, max, value) {
+  const range = max - min;
+  const percent = range > 0 ? ((value - min) / range) * 100 : 0;
+  slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, percent)).toFixed(2)}%`);
+}
+
+function beatLevelLabel(index, level) {
+  const stateLabel =
+    level === BEAT_LEVEL.ACCENT
+      ? 'acento'
+      : level === BEAT_LEVEL.SILENT
+        ? 'silencio'
+        : 'normal';
+  return `Pulso ${index + 1}: ${stateLabel}`;
 }
 
 function formatSignedCents(cents) {
@@ -84,15 +140,47 @@ const el = {
   a4Slider: document.getElementById('a4-slider'),
   a4SheetValue: document.getElementById('a4-sheet-value'),
   a4PresetButtons: [...document.querySelectorAll('[data-a4-preset]')],
+  toolButtons: [...document.querySelectorAll('[data-tool-option]')],
+  viewTuner: document.getElementById('view-tuner'),
+  viewMetronome: document.getElementById('view-metronome'),
+  metroDec: document.getElementById('metro-dec'),
+  metroInc: document.getElementById('metro-inc'),
+  metroBpmValue: document.getElementById('metro-bpm-value'),
+  metroTempoLabel: document.getElementById('metro-tempo-label'),
+  metroBpmSlider: document.getElementById('metro-bpm-slider'),
+  metroDots: document.getElementById('metro-dots'),
+  metroBeats: document.getElementById('metro-beats'),
+  metroSubdivision: document.getElementById('metro-subdivision'),
+  metroSound: document.getElementById('metro-sound'),
+  metroStartBtn: document.getElementById('metro-start-btn'),
+  metroStartLabel: document.getElementById('metro-start-label'),
+  metroTapBtn: document.getElementById('metro-tap-btn'),
+  metroVolumeWrap: document.getElementById('metro-volume-wrap'),
+  metroVolumeSlider: document.getElementById('metro-volume-slider'),
 };
 
+const initialBeats = clampBeats(readStorage(STORAGE_KEYS.metroBeats, DEFAULT_BEATS));
+
 const state = {
+  tool: readStorage(STORAGE_KEYS.tool, 'tuner') === 'metronome' ? 'metronome' : 'tuner',
   mode: readStorage(STORAGE_KEYS.mode, 'note') === 'hz' ? 'hz' : 'note',
   a4: clampA4(readStorage(STORAGE_KEYS.a4, DEFAULT_A4)),
   micState: 'idle',
   lastFrequency: null,
   lastDetectedAt: 0,
   stale: false,
+  metro: {
+    bpm: clampBpm(readStorage(STORAGE_KEYS.metroBpm, DEFAULT_BPM)),
+    beats: initialBeats,
+    pattern: readBeatPattern(initialBeats),
+    subdivision: clampSubdivision(
+      readStorage(STORAGE_KEYS.metroSubdivision, DEFAULT_SUBDIVISION)
+    ),
+    sound: clampSound(readStorage(STORAGE_KEYS.metroSound, DEFAULT_SOUND)),
+    volume: clampVolume(readStorage(STORAGE_KEYS.metroVolume, DEFAULT_VOLUME)),
+    running: false,
+    tapTimestamps: [],
+  },
 };
 
 const smoother = new PitchSmoother({
@@ -317,7 +405,213 @@ const tuner = new MicrophoneTuner({
   },
 });
 
+const metronome = new MetronomeEngine({
+  bpm: state.metro.bpm,
+  beats: state.metro.beats,
+  pattern: state.metro.pattern,
+  subdivision: state.metro.subdivision,
+  sound: state.metro.sound,
+  volume: state.metro.volume,
+  onBeat({ beatIndex, subIndex }) {
+    if (subIndex === 0) {
+      highlightBeat(beatIndex);
+    }
+  },
+  onStateChange(nextState) {
+    applyMetroState(nextState);
+  },
+});
+
+function clearBeatHighlight() {
+  const activeDots = el.metroDots.querySelectorAll('.beat-dot.is-current');
+  for (const dot of activeDots) {
+    dot.classList.remove('is-current');
+  }
+}
+
+function highlightBeat(beatIndex) {
+  const dots = el.metroDots.querySelectorAll('.beat-dot');
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].classList.toggle('is-current', i === beatIndex);
+  }
+}
+
+function renderBeatDots() {
+  el.metroDots.dataset.dense = state.metro.beats >= 9 ? 'true' : 'false';
+  el.metroDots.innerHTML = '';
+
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < state.metro.beats; i++) {
+    const level = state.metro.pattern[i] ?? BEAT_LEVEL.NORMAL;
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'beat-dot';
+    dot.dataset.beatIndex = String(i);
+    dot.dataset.level = String(level);
+    dot.setAttribute('aria-label', beatLevelLabel(i, level));
+    fragment.appendChild(dot);
+  }
+  el.metroDots.appendChild(fragment);
+}
+
+function applyMetroBpm(value, { updateInput = true } = {}) {
+  const bpm = clampBpm(value);
+  state.metro.bpm = bpm;
+  writeStorage(STORAGE_KEYS.metroBpm, bpm);
+  metronome.setBpm(bpm);
+
+  if (updateInput) {
+    el.metroBpmValue.value = String(bpm);
+  }
+  el.metroTempoLabel.textContent = getTempoMarking(bpm);
+  el.metroBpmSlider.value = String(bpm);
+  el.metroDec.disabled = bpm <= MIN_BPM;
+  el.metroInc.disabled = bpm >= MAX_BPM;
+  setSliderFill(el.metroBpmSlider, MIN_BPM, MAX_BPM, bpm);
+}
+
+function applyMetroBeats(value) {
+  const beats = clampBeats(value);
+  state.metro.beats = beats;
+  state.metro.pattern = createBeatPattern(beats, state.metro.pattern);
+  writeStorage(STORAGE_KEYS.metroBeats, beats);
+  writeStorage(STORAGE_KEYS.metroPattern, JSON.stringify(state.metro.pattern));
+
+  metronome.setBeats(beats);
+  metronome.setPattern(state.metro.pattern);
+  el.metroBeats.value = String(beats);
+  renderBeatDots();
+}
+
+function applyMetroSubdivision(value) {
+  const subdivision = clampSubdivision(value);
+  state.metro.subdivision = subdivision;
+  writeStorage(STORAGE_KEYS.metroSubdivision, subdivision);
+  metronome.setSubdivision(subdivision);
+  el.metroSubdivision.value = String(subdivision);
+}
+
+function applyMetroSound(value) {
+  const sound = clampSound(value);
+  state.metro.sound = sound;
+  writeStorage(STORAGE_KEYS.metroSound, sound);
+  metronome.setSound(sound);
+  el.metroSound.value = sound;
+}
+
+function applyMetroVolume(value) {
+  const volume = clampVolume(value);
+  const percent = Math.round(volume * 100);
+  state.metro.volume = volume;
+  writeStorage(STORAGE_KEYS.metroVolume, volume);
+  metronome.setVolume(volume);
+
+  el.metroVolumeSlider.value = String(percent);
+  el.metroVolumeWrap.dataset.muted = percent === 0 ? 'true' : 'false';
+  setSliderFill(el.metroVolumeSlider, 0, 100, percent);
+}
+
+function applyMetroState(metroState) {
+  const running = metroState === 'running';
+  state.metro.running = running;
+  el.app.dataset.metroActive = running ? 'true' : 'false';
+  el.metroStartBtn.setAttribute('aria-pressed', running ? 'true' : 'false');
+  el.metroStartLabel.textContent = running ? 'Detener' : 'Iniciar';
+
+  if (!running) {
+    clearBeatHighlight();
+  }
+}
+
+function applyTool(tool) {
+  const nextTool = tool === 'metronome' ? 'metronome' : 'tuner';
+  state.tool = nextTool;
+  el.app.dataset.tool = nextTool;
+  writeStorage(STORAGE_KEYS.tool, nextTool);
+
+  for (const btn of el.toolButtons) {
+    const selected = btn.dataset.toolOption === nextTool;
+    btn.classList.toggle('is-selected', selected);
+    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+  }
+
+  const isMetronome = nextTool === 'metronome';
+  el.viewTuner.hidden = isMetronome;
+  el.viewMetronome.hidden = !isMetronome;
+
+  if (isMetronome) {
+    if (state.micState === 'listening' || state.micState === 'starting') {
+      tuner.stop();
+    }
+    if (!el.a4Dialog.hidden) {
+      closeA4Sheet();
+    }
+  } else if (state.metro.running) {
+    metronome.stop();
+  }
+}
+
+function bindBpmStepper(button, delta) {
+  let holdTimer = null;
+  let repeatTimer = null;
+  let handledByPointer = false;
+
+  const stopHold = () => {
+    if (holdTimer !== null) {
+      window.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    if (repeatTimer !== null) {
+      window.clearInterval(repeatTimer);
+      repeatTimer = null;
+    }
+  };
+
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') {
+      return;
+    }
+    if (document.activeElement === el.metroBpmValue) {
+      el.metroBpmValue.blur();
+    }
+    handledByPointer = true;
+    applyMetroBpm(state.metro.bpm + delta);
+    stopHold();
+    holdTimer = window.setTimeout(() => {
+      repeatTimer = window.setInterval(() => {
+        applyMetroBpm(state.metro.bpm + delta);
+      }, 65);
+    }, 360);
+  });
+
+  button.addEventListener('pointerup', stopHold);
+  button.addEventListener('pointerleave', () => {
+    stopHold();
+    handledByPointer = false;
+  });
+  button.addEventListener('pointercancel', () => {
+    stopHold();
+    handledByPointer = false;
+  });
+
+  button.addEventListener('click', () => {
+    if (handledByPointer) {
+      handledByPointer = false;
+      return;
+    }
+    applyMetroBpm(state.metro.bpm + delta);
+  });
+}
+
+let tapFlashTimer = null;
+
 // Event wiring
+for (const btn of el.toolButtons) {
+  btn.addEventListener('click', () => {
+    applyTool(btn.dataset.toolOption);
+  });
+}
+
 el.micBtn.addEventListener('click', () => {
   if (state.micState === 'listening' || state.micState === 'starting') {
     tuner.stop();
@@ -361,9 +655,147 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// Metronome event wiring
+bindBpmStepper(el.metroDec, -1);
+bindBpmStepper(el.metroInc, 1);
+
+let bpmInputJustFocused = false;
+
+function commitBpmInput() {
+  const digits = el.metroBpmValue.value.replace(/\D+/g, '').slice(0, 3);
+  if (!digits) {
+    el.metroBpmValue.value = String(state.metro.bpm);
+    return;
+  }
+  applyMetroBpm(Number(digits), { updateInput: true });
+}
+
+el.metroBpmValue.addEventListener('focus', () => {
+  bpmInputJustFocused = true;
+  el.metroBpmValue.select();
+});
+
+el.metroBpmValue.addEventListener('mouseup', (event) => {
+  if (bpmInputJustFocused) {
+    event.preventDefault();
+    bpmInputJustFocused = false;
+  }
+});
+
+el.metroBpmValue.addEventListener('input', () => {
+  const digits = el.metroBpmValue.value.replace(/\D+/g, '').slice(0, 3);
+  if (el.metroBpmValue.value !== digits) {
+    el.metroBpmValue.value = digits;
+  }
+  if (digits.length > 0) {
+    const parsed = Number(digits);
+    if (parsed >= MIN_BPM && parsed <= MAX_BPM) {
+      applyMetroBpm(parsed, { updateInput: false });
+    }
+  }
+});
+
+el.metroBpmValue.addEventListener('blur', () => {
+  bpmInputJustFocused = false;
+  commitBpmInput();
+});
+
+el.metroBpmValue.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    commitBpmInput();
+    el.metroBpmValue.blur();
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    el.metroBpmValue.value = String(state.metro.bpm);
+    el.metroBpmValue.blur();
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    applyMetroBpm(state.metro.bpm + 1);
+    el.metroBpmValue.select();
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    applyMetroBpm(state.metro.bpm - 1);
+    el.metroBpmValue.select();
+  }
+});
+
+el.metroBpmSlider.addEventListener('input', (event) => {
+  applyMetroBpm(event.target.value);
+});
+
+el.metroDots.addEventListener('click', (event) => {
+  const dot = event.target.closest('.beat-dot');
+  if (!dot) {
+    return;
+  }
+  const index = Number(dot.dataset.beatIndex);
+  if (!Number.isInteger(index) || index < 0 || index >= state.metro.pattern.length) {
+    return;
+  }
+  const nextLevel = cycleBeatLevel(state.metro.pattern[index]);
+  state.metro.pattern[index] = nextLevel;
+  writeStorage(STORAGE_KEYS.metroPattern, JSON.stringify(state.metro.pattern));
+  metronome.setPattern(state.metro.pattern);
+
+  dot.dataset.level = String(nextLevel);
+  dot.setAttribute('aria-label', beatLevelLabel(index, nextLevel));
+});
+
+el.metroBeats.addEventListener('change', (event) => {
+  applyMetroBeats(event.target.value);
+});
+
+el.metroSubdivision.addEventListener('change', (event) => {
+  applyMetroSubdivision(event.target.value);
+});
+
+el.metroSound.addEventListener('change', (event) => {
+  applyMetroSound(event.target.value);
+});
+
+el.metroStartBtn.addEventListener('click', () => {
+  if (state.metro.running) {
+    metronome.stop();
+  } else {
+    metronome.start();
+  }
+});
+
+el.metroTapBtn.addEventListener('click', () => {
+  const now = performance.now();
+  state.metro.tapTimestamps.push(now);
+  const { bpm, taps } = computeTapBpm(state.metro.tapTimestamps);
+  state.metro.tapTimestamps = taps;
+
+  if (bpm !== null) {
+    applyMetroBpm(bpm);
+  }
+
+  el.metroTapBtn.classList.add('is-tapped');
+  if (tapFlashTimer !== null) {
+    window.clearTimeout(tapFlashTimer);
+  }
+  tapFlashTimer = window.setTimeout(() => {
+    el.metroTapBtn.classList.remove('is-tapped');
+    tapFlashTimer = null;
+  }, 120);
+});
+
+el.metroVolumeSlider.addEventListener('input', (event) => {
+  applyMetroVolume(Number(event.target.value) / 100);
+});
+
 // Initialize UI
 applyMode(state.mode);
 applyA4(state.a4);
+applyMetroBpm(state.metro.bpm);
+applyMetroBeats(state.metro.beats);
+applyMetroSubdivision(state.metro.subdivision);
+applyMetroSound(state.metro.sound);
+applyMetroVolume(state.metro.volume);
+applyMetroState('idle');
+applyTool(state.tool);
 renderIdleReadout();
 
 // Register Service Worker for offline PWA support

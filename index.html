@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Afinador" />
 
-    <title>Afinador de Guitarra</title>
+    <title>MetroTuner</title>
 
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
@@ -28,6 +28,8 @@
     <main
       class="app"
       id="app"
+      data-tool="tuner"
+      data-metro-active="false"
       data-zone="none"
       data-mode="note"
       data-active="false"
@@ -44,25 +46,67 @@
               <circle cx="14" cy="14" r="5.6" fill="#22c55e" />
             </svg>
           </span>
-          <h1 class="brand-title">VibeTuner</h1>
+          <div class="brand-text">
+            <h1 class="brand-title">MetroTuner</h1>
+            <span class="brand-subtitle">by Luis Ybarra</span>
+          </div>
         </div>
 
-        <button
-          type="button"
-          class="a4-pill"
-          id="a4-toggle"
-          aria-expanded="false"
-          aria-controls="a4-dialog"
-          aria-label="Cambiar frecuencia de referencia La"
-        >
-          <span class="a4-pill-label">A4 =</span>
-          <span class="a4-pill-value" id="a4-display">440</span>
-          <span class="a4-pill-unit">Hz</span>
-          <svg class="a4-pill-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
+        <div class="header-controls">
+          <button
+            type="button"
+            class="a4-pill"
+            id="a4-toggle"
+            aria-expanded="false"
+            aria-controls="a4-dialog"
+            aria-label="Cambiar frecuencia de referencia La"
+          >
+            <span class="a4-pill-label">A4 =</span>
+            <span class="a4-pill-value" id="a4-display">440</span>
+            <span class="a4-pill-unit">Hz</span>
+            <svg class="a4-pill-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <nav class="tool-switch" role="tablist" aria-label="Herramienta">
+            <button
+              type="button"
+              class="tool-btn is-selected"
+              id="tool-tuner"
+              role="tab"
+              aria-selected="true"
+              aria-label="Afinador"
+              title="Afinador"
+              data-tool-option="tuner"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                <path d="M8 4v6a4 4 0 0 0 8 0V4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M12 14v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M9.5 20h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="tool-btn"
+              id="tool-metronome"
+              role="tab"
+              aria-selected="false"
+              aria-label="Metrónomo"
+              title="Metrónomo"
+              data-tool-option="metronome"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                <path d="M7 20L10.3 5.5a1.75 1.75 0 0 1 3.4 0L17 20a1 1 0 0 1-1 1.2H8A1 1 0 0 1 7 20Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                <path d="M12 16l4.8-7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <circle cx="15.2" cy="11" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+          </nav>
+        </div>
       </header>
+
+      <div class="tool-view tool-view-tuner" id="view-tuner">
 
       <!-- Mode switch -->
       <nav class="mode-switch" role="tablist" aria-label="Modo de visualización">
@@ -176,6 +220,158 @@
           <span id="mic-btn-label">Iniciar</span>
         </button>
       </footer>
+      </div>
+
+      <!-- Metronome view -->
+      <div class="tool-view tool-view-metronome" id="view-metronome" hidden>
+        <section class="metro-stage" aria-label="Metrónomo">
+          <div class="metro-bpm-block">
+            <div class="metro-stepper">
+              <button
+                type="button"
+                class="metro-step-btn"
+                id="metro-dec"
+                aria-label="Reducir 1 BPM"
+              >−</button>
+              <input
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="3"
+                autocomplete="off"
+                spellcheck="false"
+                class="metro-bpm-value"
+                id="metro-bpm-value"
+                value="90"
+                aria-label="BPM"
+              />
+              <button
+                type="button"
+                class="metro-step-btn"
+                id="metro-inc"
+                aria-label="Aumentar 1 BPM"
+              >+</button>
+            </div>
+            <p class="metro-tempo-label" id="metro-tempo-label">Andante</p>
+          </div>
+
+          <div class="metro-slider-wrap">
+            <input
+              type="range"
+              class="metro-slider"
+              id="metro-bpm-slider"
+              min="30"
+              max="240"
+              step="1"
+              value="90"
+              aria-label="BPM"
+            />
+          </div>
+
+          <div
+            class="beat-dots"
+            id="metro-dots"
+            role="group"
+            aria-label="Pulsos del compás"
+          ></div>
+
+          <div class="metro-controls">
+            <label class="metro-field" for="metro-beats">
+              <span class="metro-field-label">Compás</span>
+              <span class="metro-select-wrap">
+                <select class="metro-select" id="metro-beats">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4" selected>4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                </select>
+                <svg class="metro-select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </label>
+
+            <label class="metro-field" for="metro-subdivision">
+              <span class="metro-field-label">División</span>
+              <span class="metro-select-wrap">
+                <select class="metro-select" id="metro-subdivision">
+                  <option value="1" selected>Ninguna</option>
+                  <option value="2">1/8</option>
+                  <option value="3">1/12</option>
+                  <option value="4">1/16</option>
+                  <option value="8">1/32</option>
+                </select>
+                <svg class="metro-select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </label>
+
+            <label class="metro-field" for="metro-sound">
+              <span class="metro-field-label">Sonido</span>
+              <span class="metro-select-wrap">
+                <select class="metro-select" id="metro-sound">
+                  <option value="click" selected>Click</option>
+                  <option value="wood">Madera</option>
+                  <option value="beep">Bip</option>
+                </select>
+                <svg class="metro-select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <footer class="metro-footer">
+          <div class="metro-actions">
+            <button
+              type="button"
+              class="metro-start-btn"
+              id="metro-start-btn"
+              aria-pressed="false"
+            >
+              <svg class="metro-icon metro-icon-play" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5L8 5.5Z" fill="currentColor" />
+              </svg>
+              <svg class="metro-icon metro-icon-stop" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" />
+              </svg>
+              <span id="metro-start-label">Iniciar</span>
+            </button>
+
+            <button type="button" class="metro-tap-btn" id="metro-tap-btn">
+              Tap tempo
+            </button>
+          </div>
+
+          <div class="metro-volume" id="metro-volume-wrap" data-muted="false">
+            <svg class="metro-volume-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input
+              type="range"
+              class="metro-slider metro-volume-slider"
+              id="metro-volume-slider"
+              min="0"
+              max="100"
+              step="1"
+              value="80"
+              aria-label="Volumen"
+            />
+          </div>
+        </footer>
+      </div>
     </main>
 
     <!-- A4 reference popover -->

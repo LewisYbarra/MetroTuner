@@ -61,7 +61,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -73,7 +74,8 @@ button {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
@@ -138,11 +140,35 @@ input:focus-visible {
   place-items: center;
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+  min-width: 0;
+}
+
 .brand-title {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
+  line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+.brand-subtitle {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .a4-pill {
@@ -156,6 +182,7 @@ input:focus-visible {
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
@@ -184,6 +211,426 @@ input:focus-visible {
 
 .a4-pill-value {
   color: var(--text);
+}
+
+/* Header tool switch (Tuner / Metronome) */
+.tool-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.tool-btn {
+  width: 36px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tool-btn:hover {
+  color: var(--text);
+}
+
+.tool-btn.is-selected {
+  background: var(--surface-elevated);
+  color: var(--green);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Tool view wrappers */
+.tool-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  gap: inherit;
+}
+
+.tool-view[hidden] {
+  display: none;
+}
+
+/* Metronome view */
+.metro-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  min-height: 0;
+  padding: 12px 0;
+}
+
+.metro-bpm-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.metro-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.metro-step-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+}
+
+.metro-step-btn:hover {
+  background: var(--surface-hover);
+}
+
+.metro-step-btn:active {
+  transform: scale(0.93);
+}
+
+.metro-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+.metro-bpm-value {
+  font-size: clamp(4.2rem, 19vw, 5.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  width: 3.3ch;
+  min-width: 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  caret-color: var(--green);
+  cursor: text;
+  text-align: center;
+  color: var(--text);
+  transition: background 0.15s ease;
+}
+
+.metro-bpm-value:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.metro-bpm-value:focus {
+  background: var(--surface);
+}
+
+.metro-tempo-label {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.metro-slider-wrap {
+  width: 100%;
+  padding: 4px 0;
+}
+
+.metro-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--green) var(--fill, 0%),
+    var(--surface-elevated) var(--fill, 0%)
+  );
+  border: 1px solid var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+.metro-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.metro-slider::-webkit-slider-thumb:active {
+  transform: scale(1.08);
+  background: var(--green);
+}
+
+.metro-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.metro-slider::-moz-range-thumb:active {
+  transform: scale(1.08);
+  background: var(--green);
+}
+
+.beat-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 0;
+}
+
+.beat-dots[data-dense='true'] {
+  gap: 8px;
+}
+
+.beat-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-elevated);
+  transition:
+    transform 0.08s ease,
+    background 0.1s ease,
+    border-color 0.12s ease,
+    opacity 0.12s ease,
+    box-shadow 0.1s ease;
+}
+
+.beat-dots[data-dense='true'] .beat-dot {
+  width: 24px;
+  height: 24px;
+}
+
+.beat-dot:active {
+  transform: scale(0.9);
+}
+
+.beat-dot[data-level='2'] {
+  border: 2px solid var(--green);
+  background: var(--green-soft);
+}
+
+.beat-dot[data-level='1'] {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+.beat-dot[data-level='0'] {
+  border: 1.5px dashed rgba(255, 255, 255, 0.24);
+  background: transparent;
+  opacity: 0.5;
+}
+
+.beat-dot.is-current {
+  transform: scale(1.18);
+  border-color: var(--green);
+  background: var(--green);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
+}
+
+.beat-dot[data-level='0'].is-current {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+.metro-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.metro-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.metro-field-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding-left: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metro-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.metro-select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 28px 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.metro-select:hover {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.metro-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.metro-select-chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.metro-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.metro-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.metro-start-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  color: #062118;
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.metro-start-btn:active {
+  transform: scale(0.98);
+}
+
+.metro-start-btn .metro-icon-stop {
+  display: none;
+}
+
+.app[data-metro-active='true'] .metro-start-btn {
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.app[data-metro-active='true'] .metro-start-btn .metro-icon-play {
+  display: none;
+}
+
+.app[data-metro-active='true'] .metro-start-btn .metro-icon-stop {
+  display: block;
+  color: var(--red);
+}
+
+.metro-tap-btn {
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 700;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.metro-tap-btn:hover {
+  background: var(--surface-hover);
+}
+
+.metro-tap-btn:active,
+.metro-tap-btn.is-tapped {
+  transform: scale(0.96);
+  border-color: var(--green);
+}
+
+.metro-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.metro-volume-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.metro-volume[data-muted='true'] .metro-volume-icon {
+  opacity: 0.4;
 }
 
 /* Mode switch */
@@ -880,6 +1327,55 @@ input:focus-visible {
 .btn-primary {
   background: var(--green);
   color: #062118;
+}
+
+@media (max-width: 400px) {
+  .header {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.64rem;
+  }
+
+  .header-controls {
+    gap: 6px;
+  }
+
+  .a4-pill {
+    padding: 7px 9px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+
+  .tool-btn {
+    width: 34px;
+    height: 30px;
+  }
+
+  .metro-select {
+    font-size: 0.84rem;
+    padding: 10px 24px 10px 10px;
+  }
+
+  .metro-tap-btn {
+    padding: 0 15px;
+    font-size: 0.88rem;
+  }
 }
 
 @media (min-height: 760px) {

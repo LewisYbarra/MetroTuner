@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afinador-v10';
+const CACHE_NAME = 'afinador-v15';
 
 const APP_SHELL = [
   './',
@@ -9,6 +9,8 @@ const APP_SHELL = [
   './src/audio.js',
   './src/music.js',
   './src/pitch.js',
+  './src/metronome.js',
+  './src/metronome-logic.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
