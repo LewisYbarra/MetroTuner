@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0f14" />
+    <meta
+      name="description"
+      content="Afinador de guitarra PWA sencillo, rápido y sin anuncios."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Afinador" />
+
+    <title>Afinador de Guitarra</title>
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main
+      class="app"
+      id="app"
+      data-zone="none"
+      data-mode="note"
+      data-active="false"
+      data-stale="false"
+      data-has-reading="false"
+    >
+      <!-- Header -->
+      <header class="header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <rect x="1.5" y="12.75" width="4.7" height="2.5" rx="1.25" fill="#ffffff" />
+              <rect x="21.8" y="12.75" width="4.7" height="2.5" rx="1.25" fill="#ffffff" />
+              <circle cx="14" cy="14" r="5.6" fill="#22c55e" />
+            </svg>
+          </span>
+          <h1 class="brand-title">VibeTuner</h1>
+        </div>
+
+        <button
+          type="button"
+          class="a4-pill"
+          id="a4-toggle"
+          aria-expanded="false"
+          aria-controls="a4-dialog"
+          aria-label="Cambiar frecuencia de referencia La"
+        >
+          <span class="a4-pill-label">A4 =</span>
+          <span class="a4-pill-value" id="a4-display">440</span>
+          <span class="a4-pill-unit">Hz</span>
+          <svg class="a4-pill-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Mode switch -->
+      <nav class="mode-switch" role="tablist" aria-label="Modo de visualización">
+        <button
+          type="button"
+          class="mode-btn is-selected"
+          id="mode-note"
+          role="tab"
+          aria-selected="true"
+          data-mode-option="note"
+        >
+          Nota
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          id="mode-hz"
+          role="tab"
+          aria-selected="false"
+          data-mode-option="hz"
+        >
+          Hz
+        </button>
+      </nav>
+
+      <!-- Center tuning stage -->
+      <section class="stage" aria-live="polite" aria-atomic="false">
+        <!-- Clean idle state (replaces dashes) -->
+        <div class="idle-state" id="idle-state">
+          <div class="idle-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p class="idle-caption" id="idle-caption">Micrófono inactivo</p>
+        </div>
+
+        <!-- Note Mode readout -->
+        <div class="readout readout-note" id="readout-note" hidden>
+          <div class="note-hero">
+            <span class="note-letter" id="note-letter"></span>
+            <span class="note-mods">
+              <span class="note-accidental" id="note-accidental"></span>
+              <span class="note-octave" id="note-octave"></span>
+            </span>
+          </div>
+          <p class="readout-sub" id="note-sub"></p>
+        </div>
+
+        <!-- Hz Mode readout -->
+        <div class="readout readout-hz" id="readout-hz" hidden>
+          <div class="hz-hero">
+            <span class="hz-value" id="hz-value"></span>
+            <span class="hz-unit">Hz</span>
+          </div>
+          <p class="readout-sub" id="hz-sub"></p>
+        </div>
+
+        <!-- Horizontal tuning meter inspired by target ring + moving orb -->
+        <div class="meter-card" role="img" aria-label="Indicador horizontal de afinación">
+          <div class="meter-top">
+            <span class="meter-bound meter-bound-left" id="meter-min">-50</span>
+            <span class="meter-chevron meter-chevron-left" id="chevron-left" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+                <path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="meter-diff" id="meter-diff"></span>
+            <span class="meter-chevron meter-chevron-right" id="chevron-right" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+                <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="meter-bound meter-bound-right" id="meter-max">+50</span>
+          </div>
+
+          <div class="meter-rail-wrap">
+            <div class="meter-rail" aria-hidden="true"></div>
+            <div class="meter-target" aria-hidden="true"></div>
+            <div class="meter-orb" id="needle" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom action area -->
+      <footer class="footer">
+        <div class="error-banner" id="error-banner" role="alert" hidden></div>
+
+        <div class="volume-meter" aria-label="Volumen de entrada del micrófono">
+          <svg class="volume-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+            <path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="volume-track" aria-hidden="true">
+            <div class="volume-fill" id="volume-fill"></div>
+          </div>
+        </div>
+
+        <button type="button" class="mic-btn" id="mic-btn" aria-pressed="false">
+          <svg class="mic-icon mic-icon-start" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+            <path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <svg class="mic-icon mic-icon-stop" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" />
+          </svg>
+          <span id="mic-btn-label">Iniciar</span>
+        </button>
+      </footer>
+    </main>
+
+    <!-- A4 reference popover -->
+    <div class="sheet-backdrop" id="a4-backdrop" hidden></div>
+    <section
+      class="a4-sheet"
+      id="a4-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="a4-sheet-title"
+      hidden
+    >
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="a4-sheet-title">A4</h2>
+        <button type="button" class="sheet-close" id="a4-close" aria-label="Cerrar ajustes de referencia">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="a4-stepper">
+        <button type="button" class="step-btn" id="a4-dec" aria-label="Reducir 1 hercio">−</button>
+        <div class="a4-sheet-readout">
+          <span class="a4-sheet-value" id="a4-sheet-value">440</span>
+          <span class="a4-sheet-unit">Hz</span>
+        </div>
+        <button type="button" class="step-btn" id="a4-inc" aria-label="Aumentar 1 hercio">+</button>
+      </div>
+
+      <div class="a4-slider-wrap">
+        <input
+          type="range"
+          class="a4-slider"
+          id="a4-slider"
+          min="415"
+          max="466"
+          step="1"
+          value="440"
+          aria-label="Frecuencia de referencia La en hercios"
+        />
+        <div class="a4-slider-bounds" aria-hidden="true">
+          <span>415 Hz</span>
+          <span>466 Hz</span>
+        </div>
+      </div>
+
+      <div class="a4-presets" role="group" aria-label="Valores rápidos de referencia">
+        <button type="button" class="preset-btn" data-a4-preset="432">432 Hz</button>
+        <button type="button" class="preset-btn is-active" data-a4-preset="440">440 Hz</button>
+        <button type="button" class="preset-btn" data-a4-preset="442">442 Hz</button>
+        <button type="button" class="preset-btn" data-a4-preset="444">444 Hz</button>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" id="a4-reset">Restablecer</button>
+        <button type="button" class="btn-primary" id="a4-done">Listo</button>
+      </div>
+    </section>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
