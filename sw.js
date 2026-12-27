@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afinador-v15';
+const CACHE_NAME = 'metrotuner-v2';
 
 const APP_SHELL = [
   './',

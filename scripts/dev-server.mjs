@@ -77,5 +77,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Afinador disponible en http://${HOST}:${PORT}`);
+  console.log(`MetroTuner disponible en http://${HOST}:${PORT}`);
 });

@@ -1,7 +1,7 @@
 {
-  "name": "Afinador de Guitarra",
-  "short_name": "Afinador",
-  "description": "Afinador de guitarra sencillo, rápido y sin anuncios.",
+  "name": "MetroTuner",
+  "short_name": "MetroTuner",
+  "description": "MetroTuner — tuner y metrónomo sencillo, rápido y sin anuncios.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

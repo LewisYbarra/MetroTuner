@@ -30,15 +30,15 @@ import {
 import { MetronomeEngine } from './metronome.js';
 
 const STORAGE_KEYS = {
-  mode: 'afinador.mode',
-  a4: 'afinador.a4',
-  tool: 'afinador.tool',
-  metroBpm: 'afinador.metro.bpm',
-  metroBeats: 'afinador.metro.beats',
-  metroPattern: 'afinador.metro.pattern',
-  metroSubdivision: 'afinador.metro.subdivision',
-  metroSound: 'afinador.metro.sound',
-  metroVolume: 'afinador.metro.volume',
+  mode: 'metrotuner.mode',
+  a4: 'metrotuner.a4',
+  tool: 'metrotuner.tool',
+  metroBpm: 'metrotuner.metro.bpm',
+  metroBeats: 'metrotuner.metro.beats',
+  metroPattern: 'metrotuner.metro.pattern',
+  metroSubdivision: 'metrotuner.metro.subdivision',
+  metroSound: 'metrotuner.metro.sound',
+  metroVolume: 'metrotuner.metro.volume',
 };
 
 const HOLD_MS = 1200;
@@ -334,11 +334,13 @@ function openA4Sheet() {
   el.a4Slider.focus();
 }
 
-function closeA4Sheet() {
+function closeA4Sheet({ restoreFocus = true } = {}) {
   el.a4Backdrop.hidden = true;
   el.a4Dialog.hidden = true;
   el.a4Toggle.setAttribute('aria-expanded', 'false');
-  el.a4Toggle.focus();
+  if (restoreFocus && !el.a4Toggle.hidden) {
+    el.a4Toggle.focus();
+  }
 }
 
 function applyMicState(micState) {
@@ -536,6 +538,7 @@ function applyTool(tool) {
   }
 
   const isMetronome = nextTool === 'metronome';
+  el.a4Toggle.hidden = isMetronome;
   el.viewTuner.hidden = isMetronome;
   el.viewMetronome.hidden = !isMetronome;
 
@@ -544,7 +547,7 @@ function applyTool(tool) {
       tuner.stop();
     }
     if (!el.a4Dialog.hidden) {
-      closeA4Sheet();
+      closeA4Sheet({ restoreFocus: false });
     }
   } else if (state.metro.running) {
     metronome.stop();

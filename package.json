@@ -1,9 +1,9 @@
 {
-  "name": "afinador-guitarra-pwa",
+  "name": "metrotuner-pwa",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Afinador de guitarra PWA sencillo, rápido y sin anuncios.",
+  "description": "MetroTuner — tuner y metrónomo PWA sencillo, rápido y sin anuncios.",
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
     "test": "node --test test/*.test.mjs",
