@@ -283,8 +283,9 @@ function renderFrequency(freq, { stale = false } = {}) {
     el.meterDiff.textContent = formatSignedCents(note.cents);
   }
 
-  el.chevronLeft.classList.toggle('is-visible', note.cents < -5);
-  el.chevronRight.classList.toggle('is-visible', note.cents > 5);
+  const isInTune = status.zone === 'center';
+  el.chevronLeft.classList.toggle('is-visible', isInTune || note.cents < -5);
+  el.chevronRight.classList.toggle('is-visible', isInTune || note.cents > 5);
   el.needle.style.left = `${orbPercent.toFixed(2)}%`;
 }
 

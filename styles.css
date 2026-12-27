@@ -719,6 +719,7 @@ select:focus-visible {
 
 .app[data-stale='true'] .readout,
 .app[data-stale='true'] .meter-diff,
+.app[data-stale='true'] .meter-chevron.is-visible,
 .app[data-stale='true'] .meter-orb {
   opacity: 0.48;
 }
@@ -847,6 +848,7 @@ select:focus-visible {
 }
 
 .app[data-zone='center'] .note-letter,
+.app[data-zone='center'] .note-accidental,
 .app[data-zone='center'] .hz-value {
   color: var(--green);
   text-shadow: 0 0 28px rgba(52, 211, 153, 0.25);
@@ -866,7 +868,8 @@ select:focus-visible {
   font-size: clamp(1.75rem, 7vw, 2.3rem);
   font-weight: 700;
   line-height: 1;
-  color: var(--accent-color);
+  color: var(--text);
+  transition: color 0.2s ease, text-shadow 0.2s ease;
   min-height: 1em;
 }
 

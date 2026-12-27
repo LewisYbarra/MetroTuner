@@ -11,7 +11,7 @@ import {
   clampSound,
   clampVolume,
   createBeatPattern,
-  stepDurationSeconds,
+  resyncSubdivisionState,
 } from './metronome-logic.js';
 
 const LOOKAHEAD_MS = 25;
@@ -49,6 +49,10 @@ export class MetronomeEngine {
 
     this.currentBeat = 0;
     this.currentSub = 0;
+    this.beatStartTime = 0;
+    this.lastBeatIndex = null;
+    this.lastBeatStartTime = null;
+    this.lastScheduledTime = null;
     this.nextNoteTime = 0;
 
     this.scheduler = this.scheduler.bind(this);
@@ -203,7 +207,11 @@ export class MetronomeEngine {
     this.running = true;
     this.currentBeat = 0;
     this.currentSub = 0;
-    this.nextNoteTime = ctx.currentTime + 0.04;
+    this.beatStartTime = ctx.currentTime + 0.04;
+    this.nextNoteTime = this.beatStartTime;
+    this.lastBeatIndex = null;
+    this.lastBeatStartTime = null;
+    this.lastScheduledTime = null;
 
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.requestWakeLock();
@@ -237,6 +245,11 @@ export class MetronomeEngine {
 
   setBpm(bpm) {
     this.bpm = clampBpm(bpm);
+    if (this.running && this.audioContext) {
+      const beatDuration = 60 / this.bpm;
+      this.beatStartTime =
+        this.nextNoteTime - (this.currentSub / this.subdivision) * beatDuration;
+    }
   }
 
   setBeats(beats) {
@@ -244,7 +257,6 @@ export class MetronomeEngine {
     this.pattern = createBeatPattern(this.beats, this.pattern);
     if (this.currentBeat >= this.beats) {
       this.currentBeat = 0;
-      this.currentSub = 0;
     }
   }
 
@@ -253,8 +265,30 @@ export class MetronomeEngine {
   }
 
   setSubdivision(subdivision) {
-    this.subdivision = clampSubdivision(subdivision);
-    if (this.currentSub >= this.subdivision) {
+    const nextSub = clampSubdivision(subdivision);
+    if (nextSub === this.subdivision) {
+      return;
+    }
+    this.subdivision = nextSub;
+
+    if (this.running && this.audioContext) {
+      const synced = resyncSubdivisionState({
+        currentBeat: this.currentBeat,
+        currentSub: this.currentSub,
+        beatStartTime: this.beatStartTime,
+        lastBeatIndex: this.lastBeatIndex,
+        lastBeatStartTime: this.lastBeatStartTime,
+        lastScheduledTime: this.lastScheduledTime,
+        now: this.audioContext.currentTime,
+        bpm: this.bpm,
+        beats: this.beats,
+        nextSubdivision: nextSub,
+      });
+      this.currentBeat = synced.currentBeat;
+      this.currentSub = synced.currentSub;
+      this.beatStartTime = synced.beatStartTime;
+      this.nextNoteTime = synced.nextNoteTime;
+    } else if (this.currentSub >= this.subdivision) {
       this.currentSub = 0;
     }
   }
@@ -285,6 +319,12 @@ export class MetronomeEngine {
     const level = this.pattern[beatIndex] ?? BEAT_LEVEL.NORMAL;
     const isSubdivision = subIndex > 0;
 
+    this.lastScheduledTime = time;
+    if (!isSubdivision) {
+      this.lastBeatIndex = beatIndex;
+      this.lastBeatStartTime = time;
+    }
+
     if (level !== BEAT_LEVEL.SILENT) {
       this.scheduleSound(time, level, isSubdivision);
     }
@@ -302,12 +342,15 @@ export class MetronomeEngine {
   }
 
   advanceNote() {
-    this.nextNoteTime += stepDurationSeconds(this.bpm, this.subdivision);
+    const beatDuration = 60 / this.bpm;
     this.currentSub += 1;
     if (this.currentSub >= this.subdivision) {
       this.currentSub = 0;
       this.currentBeat = (this.currentBeat + 1) % this.beats;
+      this.beatStartTime += beatDuration;
     }
+    this.nextNoteTime =
+      this.beatStartTime + (this.currentSub / this.subdivision) * beatDuration;
   }
 
   scheduleSound(time, level, isSubdivision) {

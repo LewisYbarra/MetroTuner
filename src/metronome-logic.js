@@ -143,3 +143,75 @@ export function computeTapBpm(timestamps, maxGapMs = 2000, maxSamples = 6) {
 export function stepDurationSeconds(bpm, subdivision = DEFAULT_SUBDIVISION) {
   return 60 / (clampBpm(bpm) * clampSubdivision(subdivision));
 }
+
+export function resyncSubdivisionState({
+  currentBeat,
+  currentSub,
+  beatStartTime,
+  lastBeatIndex = null,
+  lastBeatStartTime = null,
+  lastScheduledTime = null,
+  now,
+  bpm,
+  beats,
+  nextSubdivision,
+  minLeadSec = 0.005,
+}) {
+  const beatDuration = 60 / clampBpm(bpm);
+  const sub = clampSubdivision(nextSubdivision);
+  const beatCount = clampBeats(beats);
+  const minTime = Math.max(
+    now + minLeadSec,
+    (Number.isFinite(lastScheduledTime) ? lastScheduledTime : -Infinity) + minLeadSec
+  );
+
+  if (currentSub > 0) {
+    for (let k = 1; k < sub; k++) {
+      const slotTime = beatStartTime + (k / sub) * beatDuration;
+      if (slotTime >= minTime) {
+        return {
+          currentBeat,
+          currentSub: k,
+          beatStartTime,
+          nextNoteTime: slotTime,
+        };
+      }
+    }
+
+    const nextBeatStart = beatStartTime + beatDuration;
+    return {
+      currentBeat: (currentBeat + 1) % beatCount,
+      currentSub: 0,
+      beatStartTime: nextBeatStart,
+      nextNoteTime: nextBeatStart,
+    };
+  }
+
+  if (
+    sub > 1 &&
+    lastBeatIndex !== null &&
+    Number.isFinite(lastBeatStartTime) &&
+    now < beatStartTime &&
+    (Number.isFinite(lastScheduledTime) ? lastScheduledTime : -Infinity) <
+      beatStartTime - minLeadSec
+  ) {
+    for (let k = 1; k < sub; k++) {
+      const slotTime = lastBeatStartTime + (k / sub) * beatDuration;
+      if (slotTime >= minTime && slotTime < beatStartTime - minLeadSec) {
+        return {
+          currentBeat: lastBeatIndex,
+          currentSub: k,
+          beatStartTime: lastBeatStartTime,
+          nextNoteTime: slotTime,
+        };
+      }
+    }
+  }
+
+  return {
+    currentBeat,
+    currentSub: 0,
+    beatStartTime,
+    nextNoteTime: beatStartTime,
+  };
+}

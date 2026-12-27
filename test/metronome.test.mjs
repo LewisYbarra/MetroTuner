@@ -22,6 +22,7 @@ import {
   cycleBeatLevel,
   computeTapBpm,
   stepDurationSeconds,
+  resyncSubdivisionState,
 } from '../src/metronome-logic.js';
 
 test('clampBpm respeta límites y usa 90 por defecto para entradas inválidas', () => {
@@ -121,4 +122,96 @@ test('stepDurationSeconds calcula la duración según BPM y subdivisión', () =>
   assert.ok(Math.abs(stepDurationSeconds(120, 4) - 0.125) < 1e-9);
   assert.ok(Math.abs(stepDurationSeconds(120, 6) - 1 / 12) < 1e-9);
   assert.ok(Math.abs(stepDurationSeconds(120, 8) - 0.0625) < 1e-9);
+});
+
+test('resyncSubdivisionState mantiene la rejilla de pulsos al cambiar de división en vivo', () => {
+  // 60 BPM => 1 pulso = 1.0 s. Cambiamos de 1/16 (4) a Ninguna (1) en mitad de un pulso.
+  const toNone = resyncSubdivisionState({
+    currentBeat: 1,
+    currentSub: 2,
+    beatStartTime: 10.0,
+    lastBeatIndex: 1,
+    lastBeatStartTime: 10.0,
+    lastScheduledTime: 10.25,
+    now: 10.2,
+    bpm: 60,
+    beats: 4,
+    nextSubdivision: 1,
+  });
+  assert.equal(toNone.currentBeat, 2);
+  assert.equal(toNone.currentSub, 0);
+  assert.ok(Math.abs(toNone.beatStartTime - 11.0) < 1e-9);
+  assert.ok(Math.abs(toNone.nextNoteTime - 11.0) < 1e-9);
+
+  // De corcheas (2) a tresillos (3) dentro del mismo pulso (beatStart=10.0, last=10.0, now=10.05)
+  const twoToThree = resyncSubdivisionState({
+    currentBeat: 0,
+    currentSub: 1,
+    beatStartTime: 10.0,
+    lastBeatIndex: 0,
+    lastBeatStartTime: 10.0,
+    lastScheduledTime: 10.0,
+    now: 10.05,
+    bpm: 60,
+    beats: 4,
+    nextSubdivision: 3,
+  });
+  assert.equal(twoToThree.currentBeat, 0);
+  assert.equal(twoToThree.currentSub, 1);
+  assert.ok(Math.abs(twoToThree.beatStartTime - 10.0) < 1e-9);
+  assert.ok(Math.abs(twoToThree.nextNoteTime - (10.0 + 1 / 3)) < 1e-9);
+
+  // De 1/32 (8) a tresillos (3) cerca del final del pulso salta limpio al siguiente pulso
+  const eightToThreeLate = resyncSubdivisionState({
+    currentBeat: 3,
+    currentSub: 6,
+    beatStartTime: 13.0,
+    lastBeatIndex: 3,
+    lastBeatStartTime: 13.0,
+    lastScheduledTime: 13.625,
+    now: 13.68,
+    bpm: 60,
+    beats: 4,
+    nextSubdivision: 3,
+  });
+  assert.equal(eightToThreeLate.currentBeat, 0);
+  assert.equal(eightToThreeLate.currentSub, 0);
+  assert.ok(Math.abs(eightToThreeLate.beatStartTime - 14.0) < 1e-9);
+  assert.ok(Math.abs(eightToThreeLate.nextNoteTime - 14.0) < 1e-9);
+
+  // De Ninguna (1) a corcheas (2) a mitad del pulso inserta la corchea del pulso actual
+  const oneToTwoMid = resyncSubdivisionState({
+    currentBeat: 1,
+    currentSub: 0,
+    beatStartTime: 11.0,
+    lastBeatIndex: 0,
+    lastBeatStartTime: 10.0,
+    lastScheduledTime: 10.0,
+    now: 10.1,
+    bpm: 60,
+    beats: 4,
+    nextSubdivision: 2,
+  });
+  assert.equal(oneToTwoMid.currentBeat, 0);
+  assert.equal(oneToTwoMid.currentSub, 1);
+  assert.ok(Math.abs(oneToTwoMid.beatStartTime - 10.0) < 1e-9);
+  assert.ok(Math.abs(oneToTwoMid.nextNoteTime - 10.5) < 1e-9);
+
+  // De Ninguna (1) a corcheas (2) cerca del final del pulso espera al siguiente pulso
+  const oneToTwoLate = resyncSubdivisionState({
+    currentBeat: 1,
+    currentSub: 0,
+    beatStartTime: 11.0,
+    lastBeatIndex: 0,
+    lastBeatStartTime: 10.0,
+    lastScheduledTime: 10.0,
+    now: 10.7,
+    bpm: 60,
+    beats: 4,
+    nextSubdivision: 2,
+  });
+  assert.equal(oneToTwoLate.currentBeat, 1);
+  assert.equal(oneToTwoLate.currentSub, 0);
+  assert.ok(Math.abs(oneToTwoLate.beatStartTime - 11.0) < 1e-9);
+  assert.ok(Math.abs(oneToTwoLate.nextNoteTime - 11.0) < 1e-9);
 });
