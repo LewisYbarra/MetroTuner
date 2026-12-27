@@ -255,10 +255,6 @@ select:focus-visible {
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
-.theme-switch:hover {
-  border-color: var(--border-strong);
-}
-
 .theme-switch-thumb {
   position: absolute;
   left: 3px;
@@ -307,11 +303,6 @@ select:focus-visible {
   display: none;
 }
 
-.a4-pill:hover {
-  background: var(--surface-elevated);
-  border-color: var(--border-strong);
-}
-
 .a4-pill:active {
   transform: scale(0.97);
 }
@@ -353,10 +344,6 @@ select:focus-visible {
   place-items: center;
   color: var(--text-muted);
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.tool-btn:hover {
-  color: var(--text);
 }
 
 .tool-btn.is-selected {
@@ -422,10 +409,6 @@ select:focus-visible {
   transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
 }
 
-.metro-step-btn:hover {
-  background: var(--surface-hover);
-}
-
 .metro-step-btn:active {
   transform: scale(0.93);
 }
@@ -453,10 +436,6 @@ select:focus-visible {
   text-align: center;
   color: var(--text);
   transition: background 0.15s ease;
-}
-
-.metro-bpm-value:hover {
-  background: var(--hover-tint);
 }
 
 .metro-bpm-value:focus {
@@ -644,17 +623,30 @@ select:focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
-.metro-select:hover {
-  background: var(--surface-elevated);
-  border-color: var(--border-strong);
+.metro-select:focus,
+.metro-select:focus-visible {
+  outline: none;
+}
+
+.metro-select:active {
+  transform: scale(0.97);
 }
 
 .metro-select option {
   background: var(--surface);
   color: var(--text);
+}
+
+:root[data-theme='light'] .metro-select {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme='light'] .metro-select option {
+  background: var(--surface-elevated);
 }
 
 .metro-select-chevron {
@@ -729,14 +721,11 @@ select:focus-visible {
   transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
 }
 
-.metro-tap-btn:hover {
-  background: var(--surface-hover);
-}
-
 .metro-tap-btn:active,
 .metro-tap-btn.is-tapped {
-  transform: scale(0.96);
-  border-color: var(--green);
+  transform: scale(0.97);
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
 
 .metro-volume {
@@ -1326,11 +1315,6 @@ select:focus-visible {
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-.sheet-close:hover {
-  background: var(--sheet-control-hover);
-  color: var(--text);
-}
-
 .a4-stepper {
   display: flex;
   align-items: center;
@@ -1350,10 +1334,6 @@ select:focus-visible {
   display: grid;
   place-items: center;
   transition: background 0.12s ease, transform 0.12s ease;
-}
-
-.step-btn:hover {
-  background: var(--sheet-control-hover);
 }
 
 .step-btn:active {
@@ -1451,11 +1431,6 @@ select:focus-visible {
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.preset-btn:hover {
-  background: var(--sheet-control-hover);
-  color: var(--text);
-}
-
 .preset-btn.is-active {
   background: var(--green-soft);
   border-color: rgba(52, 211, 153, 0.55);
@@ -1538,6 +1513,57 @@ select:focus-visible {
 
   .a4-sheet {
     top: calc(max(22px, env(safe-area-inset-top)) + 108px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-switch:hover {
+    border-color: var(--border-strong);
+  }
+
+  .a4-pill:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+  }
+
+  .tool-btn:hover {
+    color: var(--text);
+  }
+
+  .metro-step-btn:hover {
+    background: var(--surface-hover);
+  }
+
+  .metro-bpm-value:hover {
+    background: var(--hover-tint);
+  }
+
+  .metro-select:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+  }
+
+  :root[data-theme='light'] .metro-select:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .metro-tap-btn:hover {
+    background: var(--surface-hover);
+  }
+
+  .sheet-close:hover {
+    background: var(--sheet-control-hover);
+    color: var(--text);
+  }
+
+  .step-btn:hover {
+    background: var(--sheet-control-hover);
+  }
+
+  .preset-btn:hover {
+    background: var(--sheet-control-hover);
+    color: var(--text);
   }
 }
 
