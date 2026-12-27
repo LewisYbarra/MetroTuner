@@ -18,6 +18,21 @@ export const NOTE_NAMES = [
   'B',
 ];
 
+export const FLAT_NOTE_NAMES = [
+  'C',
+  'Db',
+  'D',
+  'Eb',
+  'E',
+  'F',
+  'Gb',
+  'G',
+  'Ab',
+  'A',
+  'Bb',
+  'B',
+];
+
 export const GUITAR_STRINGS = [
   { string: 6, midi: 40, name: 'E', octave: 2 },
   { string: 5, midi: 45, name: 'A', octave: 2 },
@@ -52,8 +67,12 @@ export function frequencyToNote(freq, a4 = DEFAULT_A4) {
   const noteIndex = ((midi % 12) + 12) % 12;
   const octave = Math.floor(midi / 12) - 1;
   const name = NOTE_NAMES[noteIndex];
+  const flatName = FLAT_NOTE_NAMES[noteIndex];
+  const isEnharmonic = flatName !== name;
   const letter = name[0];
   const accidental = name.length > 1 ? name.slice(1) : '';
+  const flatLetter = isEnharmonic ? flatName[0] : '';
+  const flatAccidental = isEnharmonic ? flatName.slice(1) : '';
   const targetFrequency = noteToFrequency(midi, reference);
   const hzDiff = freq - targetFrequency;
   const minHzDiff = targetFrequency * (Math.pow(2, -50 / 1200) - 1);
@@ -67,8 +86,12 @@ export function frequencyToNote(freq, a4 = DEFAULT_A4) {
     maxHzDiff,
     midi,
     name,
+    flatName,
+    isEnharmonic,
     letter,
     accidental,
+    flatLetter,
+    flatAccidental,
     octave,
     label: `${name}${octave}`,
     cents,

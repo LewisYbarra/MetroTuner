@@ -30,6 +30,7 @@ import {
 import { MetronomeEngine } from './metronome.js';
 
 const STORAGE_KEYS = {
+  theme: 'metrotuner.theme',
   mode: 'metrotuner.mode',
   a4: 'metrotuner.a4',
   tool: 'metrotuner.tool',
@@ -107,6 +108,8 @@ function formatHz(freq) {
 
 const el = {
   app: document.getElementById('app'),
+  themeToggle: document.getElementById('theme-toggle'),
+  themeColorMeta: document.getElementById('theme-color-meta'),
   a4Toggle: document.getElementById('a4-toggle'),
   a4Display: document.getElementById('a4-display'),
   modeButtons: [...document.querySelectorAll('[data-mode-option]')],
@@ -114,13 +117,14 @@ const el = {
   idleState: document.getElementById('idle-state'),
   idleCaption: document.getElementById('idle-caption'),
   readoutNote: document.getElementById('readout-note'),
-  readoutHz: document.getElementById('readout-hz'),
+  noteHero: document.getElementById('note-hero'),
   noteLetter: document.getElementById('note-letter'),
   noteAccidental: document.getElementById('note-accidental'),
+  noteEnharmonic: document.getElementById('note-enharmonic'),
+  noteFlatLetter: document.getElementById('note-flat-letter'),
+  noteFlatAccidental: document.getElementById('note-flat-accidental'),
   noteOctave: document.getElementById('note-octave'),
   noteSub: document.getElementById('note-sub'),
-  hzValue: document.getElementById('hz-value'),
-  hzSub: document.getElementById('hz-sub'),
   meterMin: document.getElementById('meter-min'),
   meterMax: document.getElementById('meter-max'),
   meterDiff: document.getElementById('meter-diff'),
@@ -133,8 +137,6 @@ const el = {
   a4Backdrop: document.getElementById('a4-backdrop'),
   a4Dialog: document.getElementById('a4-dialog'),
   a4Close: document.getElementById('a4-close'),
-  a4Done: document.getElementById('a4-done'),
-  a4Reset: document.getElementById('a4-reset'),
   a4Dec: document.getElementById('a4-dec'),
   a4Inc: document.getElementById('a4-inc'),
   a4Slider: document.getElementById('a4-slider'),
@@ -162,6 +164,7 @@ const el = {
 const initialBeats = clampBeats(readStorage(STORAGE_KEYS.metroBeats, DEFAULT_BEATS));
 
 const state = {
+  theme: readStorage(STORAGE_KEYS.theme, 'dark') === 'light' ? 'light' : 'dark',
   tool: readStorage(STORAGE_KEYS.tool, 'tuner') === 'metronome' ? 'metronome' : 'tuner',
   mode: readStorage(STORAGE_KEYS.mode, 'note') === 'hz' ? 'hz' : 'note',
   a4: clampA4(readStorage(STORAGE_KEYS.a4, DEFAULT_A4)),
@@ -218,7 +221,6 @@ function renderIdleReadout() {
 
   el.idleState.hidden = false;
   el.readoutNote.hidden = true;
-  el.readoutHz.hidden = true;
 
   el.idleCaption.textContent = starting
     ? 'Activando micrófono…'
@@ -251,7 +253,7 @@ function renderFrequency(freq, { stale = false } = {}) {
   const clampedCents = Math.max(-50, Math.min(50, note.cents));
   const orbPercent = ((clampedCents + 50) / 100) * 100;
   const displayAccidental = note.accidental === '#' ? '♯' : '';
-  const displayName = `${note.letter}${displayAccidental}${note.octave}`;
+  const displayFlatAccidental = note.flatAccidental === 'b' ? '♭' : '';
   const isHz = state.mode === 'hz';
 
   el.app.dataset.hasReading = 'true';
@@ -259,20 +261,20 @@ function renderFrequency(freq, { stale = false } = {}) {
   el.app.dataset.stale = stale ? 'true' : 'false';
 
   el.idleState.hidden = true;
-  el.readoutNote.hidden = isHz;
-  el.readoutHz.hidden = !isHz;
+  el.readoutNote.hidden = false;
 
-  // Note mode
+  // Main note hero stays identical in both Nota and Hz modes
+  el.noteHero.dataset.enharmonic = note.isEnharmonic ? 'true' : 'false';
   el.noteLetter.textContent = note.letter;
   el.noteAccidental.textContent = displayAccidental;
+  el.noteAccidental.hidden = !displayAccidental;
+  el.noteEnharmonic.hidden = !note.isEnharmonic;
+  el.noteFlatLetter.textContent = note.flatLetter;
+  el.noteFlatAccidental.textContent = displayFlatAccidental;
   el.noteOctave.textContent = String(note.octave);
   el.noteSub.textContent = `${formatHz(note.frequency)} Hz`;
 
-  // Hz mode (no cents shown here)
-  el.hzValue.textContent = formatHz(note.frequency);
-  el.hzSub.textContent = `${displayName} · objetivo ${formatHz(note.targetFrequency)} Hz`;
-
-  // Meter difference & bounds switch cleanly between cents and Hz
+  // Only the meter reading below switches between cents and Hz
   if (isHz) {
     el.meterMin.textContent = formatSignedHz(note.minHzDiff);
     el.meterMax.textContent = formatSignedHz(note.maxHzDiff);
@@ -315,6 +317,7 @@ function applyA4(value) {
   el.a4Display.textContent = String(clamped);
   el.a4SheetValue.textContent = String(clamped);
   el.a4Slider.value = String(clamped);
+  setSliderFill(el.a4Slider, MIN_A4, MAX_A4, clamped);
   el.a4Dec.disabled = clamped <= MIN_A4;
   el.a4Inc.disabled = clamped >= MAX_A4;
 
@@ -526,6 +529,17 @@ function applyMetroState(metroState) {
   }
 }
 
+function applyTheme(theme) {
+  const nextTheme = theme === 'light' ? 'light' : 'dark';
+  state.theme = nextTheme;
+  document.documentElement.dataset.theme = nextTheme;
+  writeStorage(STORAGE_KEYS.theme, nextTheme);
+
+  const isLight = nextTheme === 'light';
+  el.themeToggle.setAttribute('aria-checked', isLight ? 'true' : 'false');
+  el.themeColorMeta?.setAttribute('content', isLight ? '#f5f5f5' : '#0d0f14');
+}
+
 function applyTool(tool) {
   const nextTool = tool === 'metronome' ? 'metronome' : 'tuner';
   state.tool = nextTool;
@@ -539,7 +553,6 @@ function applyTool(tool) {
   }
 
   const isMetronome = nextTool === 'metronome';
-  el.a4Toggle.hidden = isMetronome;
   el.viewTuner.hidden = isMetronome;
   el.viewMetronome.hidden = !isMetronome;
 
@@ -613,6 +626,10 @@ function bindBpmStepper(button, delta) {
 let tapFlashTimer = null;
 
 // Event wiring
+el.themeToggle.addEventListener('click', () => {
+  applyTheme(state.theme === 'light' ? 'dark' : 'light');
+});
+
 for (const btn of el.toolButtons) {
   btn.addEventListener('click', () => {
     applyTool(btn.dataset.toolOption);
@@ -643,12 +660,10 @@ el.a4Toggle.addEventListener('click', () => {
 
 el.a4Backdrop.addEventListener('click', closeA4Sheet);
 el.a4Close.addEventListener('click', closeA4Sheet);
-el.a4Done.addEventListener('click', closeA4Sheet);
 
 el.a4Dec.addEventListener('click', () => applyA4(state.a4 - 1));
 el.a4Inc.addEventListener('click', () => applyA4(state.a4 + 1));
 el.a4Slider.addEventListener('input', (event) => applyA4(event.target.value));
-el.a4Reset.addEventListener('click', () => applyA4(DEFAULT_A4));
 
 for (const btn of el.a4PresetButtons) {
   btn.addEventListener('click', () => {
@@ -794,6 +809,7 @@ el.metroVolumeSlider.addEventListener('input', (event) => {
 });
 
 // Initialize UI
+applyTheme(state.theme);
 applyMode(state.mode);
 applyA4(state.a4);
 applyMetroBpm(state.metro.bpm);

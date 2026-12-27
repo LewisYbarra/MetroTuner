@@ -50,10 +50,26 @@ test('frequencyToNote devuelve null para frecuencias inválidas y separa alterac
 
   const cSharp4 = frequencyToNote(noteToFrequency(61, 440), 440);
   assert.equal(cSharp4.name, 'C#');
+  assert.equal(cSharp4.flatName, 'Db');
+  assert.equal(cSharp4.isEnharmonic, true);
   assert.equal(cSharp4.letter, 'C');
   assert.equal(cSharp4.accidental, '#');
+  assert.equal(cSharp4.flatLetter, 'D');
+  assert.equal(cSharp4.flatAccidental, 'b');
   assert.equal(cSharp4.octave, 4);
   assert.equal(cSharp4.label, 'C#4');
+
+  const fSharp4 = frequencyToNote(noteToFrequency(66, 440), 440);
+  assert.equal(fSharp4.name, 'F#');
+  assert.equal(fSharp4.flatName, 'Gb');
+  assert.equal(fSharp4.isEnharmonic, true);
+  assert.equal(fSharp4.flatLetter, 'G');
+  assert.equal(fSharp4.flatAccidental, 'b');
+
+  const a4 = frequencyToNote(440, 440);
+  assert.equal(a4.isEnharmonic, false);
+  assert.equal(a4.flatLetter, '');
+  assert.equal(a4.flatAccidental, '');
 });
 
 test('las 6 cuerdas estándar de guitarra se reconocen correctamente', () => {
